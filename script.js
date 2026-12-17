@@ -1,72 +1,55 @@
-// Siscora Nova website interactions
-const menuButton = document.getElementById("menuButton");
+// Main website interactions
+const menuToggle = document.getElementById("menuToggle");
 const mainNav = document.getElementById("mainNav");
-
-menuButton.addEventListener("click", function () {
-  mainNav.classList.toggle("open");
-  const isOpen = mainNav.classList.contains("open");
-  menuButton.setAttribute("aria-expanded", isOpen);
-  menuButton.textContent = isOpen ? "×" : "☰";
-});
-
-// Close the mobile menu after a visitor chooses a section.
-mainNav.querySelectorAll("a").forEach(function (link) {
-  link.addEventListener("click", function () {
+if (menuToggle && mainNav) {
+  menuToggle.addEventListener("click", () => {
+    const opened = mainNav.classList.toggle("open");
+    menuToggle.setAttribute("aria-expanded", String(opened));
+    menuToggle.textContent = opened ? "×" : "☰";
+  });
+  mainNav.querySelectorAll("a").forEach(link => link.addEventListener("click", () => {
     mainNav.classList.remove("open");
-    menuButton.setAttribute("aria-expanded", "false");
-    menuButton.textContent = "☰";
-  });
-});
-
-// Filter the sample story cards by category and search words.
-const searchInput = document.getElementById("storySearch");
-const filterButtons = document.querySelectorAll(".filter");
-const storyCards = document.querySelectorAll(".story-card");
-const noResults = document.getElementById("noResults");
-let currentFilter = "all";
-
-function showStories() {
-  const searchText = searchInput.value.toLowerCase().trim();
-  let visibleCount = 0;
-
-  storyCards.forEach(function (card) {
-    const category = card.dataset.category;
-    const searchWords = card.dataset.search + " " + card.textContent.toLowerCase();
-    const matchesCategory = currentFilter === "all" || category === currentFilter;
-    const matchesSearch = searchWords.includes(searchText);
-    const shouldShow = matchesCategory && matchesSearch;
-
-    card.style.display = shouldShow ? "block" : "none";
-    if (shouldShow) visibleCount++;
-  });
-
-  noResults.hidden = visibleCount !== 0;
+    menuToggle.setAttribute("aria-expanded", "false");
+    menuToggle.textContent = "☰";
+  }));
 }
 
-filterButtons.forEach(function (button) {
-  button.addEventListener("click", function () {
-    filterButtons.forEach(function (item) {
-      item.classList.remove("active");
-    });
-    button.classList.add("active");
-    currentFilter = button.dataset.filter;
-    showStories();
+const list = document.getElementById("storyList");
+const search = document.getElementById("searchInput");
+const clear = document.getElementById("clearSearch");
+const empty = document.getElementById("emptyState");
+const filters = document.querySelectorAll(".filter");
+let selectedCategory = "all";
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[char]);
+}
+function renderStories() {
+  if (!list) return;
+  const term = (search ? search.value : "").toLowerCase().trim();
+  const matches = stories.filter(story => {
+    const categoryMatch = selectedCategory === "all" || story.category === selectedCategory;
+    const text = (story.title + " " + story.summary + " " + story.categoryName).toLowerCase();
+    return categoryMatch && text.includes(term);
   });
-});
-
-searchInput.addEventListener("input", showStories);
-document.getElementById("year").textContent = new Date().getFullYear();
-
-// Replace these example links with the real addresses for your channels.
-const socialLinks = {
-  facebook: "https://www.facebook.com/share/1EX4MSk6v4/",
-  youtube: "https://www.youtube.com/@SiscoraNova",
-  tiktok: "https://www.tiktok.com/@siscora.nova"
-};
-
-document.querySelectorAll("[data-social]").forEach(function (link) {
-  const platform = link.dataset.social;
-  link.href = socialLinks[platform];
-  link.target = "_blank";
-  link.rel = "noopener noreferrer";
-});
+  list.innerHTML = matches.filter(story => story.id !== "welcome").map(story => `
+    <a class="mini-story" href="article.html?id=${encodeURIComponent(story.id)}">
+      <span class="mini-art ${escapeHTML(story.imageClass)}"></span>
+      <span class="mini-copy"><small>${escapeHTML(story.categoryName)} ${story.demo ? "· STARTER" : ""}</small><strong>${escapeHTML(story.title)}</strong><em>${escapeHTML(story.summary)}</em></span>
+      <span class="mini-arrow">↗</span>
+    </a>`).join("");
+  if (empty) empty.hidden = matches.length > 1;
+}
+filters.forEach(button => button.addEventListener("click", () => {
+  filters.forEach(item => item.classList.remove("active"));
+  button.classList.add("active");
+  selectedCategory = button.dataset.category;
+  renderStories();
+}));
+if (search) search.addEventListener("input", renderStories);
+if (clear) clear.addEventListener("click", () => { search.value = ""; renderStories(); });
+const year = document.getElementById("year");
+if (year) year.textContent = new Date().getFullYear();
+renderStories();
